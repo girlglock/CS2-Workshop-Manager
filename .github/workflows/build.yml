@@ -33,9 +33,11 @@ jobs:
         - os: windows-latest
           runtime: win-x64
           platform: windows-x64
+          gui_output: GUI/bin/Release/win-x64/publish
         - os: ubuntu-latest
           runtime: linux-x64
           platform: linux-x64
+          gui_output: artifacts/CS2WorkshopManager-GUI-linux-x64.AppImage
 
     runs-on: ${{ matrix.os }}
 
@@ -54,7 +56,12 @@ jobs:
       run: dotnet publish --configuration Release --runtime ${{ matrix.runtime }} CLI/CLI.csproj
 
     - name: Publish CS2WorkshopManager-GUI
+      if: matrix.os == 'windows-latest'
       run: dotnet publish --configuration Release --runtime ${{ matrix.runtime }} GUI/GUI.csproj
+
+    - name: Build CS2WorkshopManager-GUI AppImage
+      if: matrix.os == 'ubuntu-latest'
+      uses: ./.github/actions/build-appimage
 
     - name: Upload nupkg
       uses: actions/upload-artifact@v7
@@ -73,4 +80,4 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: CS2WorkshopManager-GUI-${{ matrix.platform }}
-        path: GUI/bin/Release/${{ matrix.runtime }}/publish
+        path: ${{ matrix.gui_output }}

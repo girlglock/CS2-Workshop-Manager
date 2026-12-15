@@ -1,0 +1,93 @@
+name: Build AppImage
+description: |
+  Build artifacts/CS2WorkshopManager-GUI-linux-x64.AppImage
+
+runs:
+  using: composite
+  steps:
+  - name: Install appimagetool and ImageMagick
+    shell: bash
+    run: |
+      set -eux
+      sudo apt-get update
+      sudo apt-get install -y imagemagick libxcursor1 libxext6 libxfixes3 libxi6 libxrandr2 libxrender1
+      curl -fsSL -o "$RUNNER_TEMP/appimagetool" https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+      chmod +x "$RUNNER_TEMP/appimagetool"
+
+  - name: Publish
+    shell: bash
+    run: |
+      set -eux
+      dotnet publish GUI/GUI.csproj \
+        --configuration Release \
+        --runtime linux-x64 \
+        --output artifacts/AppDir/usr/bin \
+        -p:PublishSingleFile=false \
+        -p:PublishReadyToRun=true
+
+      rm -f artifacts/AppDir/usr/bin/libcoreclrtraceptprovider.so
+
+  # missing on some wayland distros
+  - name: Bundle libraries
+    shell: bash
+    run: |
+      set -eux
+      lib=artifacts/AppDir/usr/lib
+      mkdir -p "$lib"
+
+      for name in libXcursor.so.1 libXext.so.6 libXfixes.so.3 libXi.so.6 libXrandr.so.2 libXrender.so.1; do
+        path="$(ldconfig -p | awk -v name="$name" '$1 == name && /x86-64/ { print $NF; exit }')"
+        cp -L "$path" "$lib/"
+      done
+
+  - name: Report the glibc it needs
+    shell: bash
+    run: |
+      find artifacts/AppDir/usr -name '*.so*' -o -name CS2WorkshopManager-GUI \
+        | xargs objdump -T 2>/dev/null \
+        | grep -oE 'GLIBC_[0-9.]+' \
+        | sort -uV \
+        | tail -1
+
+  - name: Create AppDir
+    shell: bash
+    run: |
+      set -eux
+      appdir=artifacts/AppDir
+      icons="$appdir/usr/share/icons/hicolor/256x256/apps"
+      mkdir -p "$appdir/usr/share/applications" "$icons"
+
+      convert "GUI/assets/icon.ico[5]" "$icons/cs2workshopmanager.png"
+      cp "$icons/cs2workshopmanager.png" "$appdir/"
+      ln -sf cs2workshopmanager.png "$appdir/.DirIcon"
+
+      cat > "$appdir/cs2workshopmanager.desktop" << 'EOF'
+      [Desktop Entry]
+      Type=Application
+      Name=CS2 Workshop Manager
+      Comment=Counter-Strike 2 Workshop manager
+      Exec=CS2WorkshopManager-GUI
+      Icon=cs2workshopmanager
+      Terminal=false
+      Categories=Development;Game;
+      EOF
+
+      cp "$appdir/cs2workshopmanager.desktop" "$appdir/usr/share/applications/"
+
+      cat > "$appdir/AppRun" << 'EOF'
+      #!/bin/sh
+      here="$(dirname "$(readlink -f "$0")")"
+      export LD_LIBRARY_PATH="$here/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      exec "$here/usr/bin/CS2WorkshopManager-GUI" "$@"
+      EOF
+
+      chmod +x "$appdir/AppRun" "$appdir/usr/bin/CS2WorkshopManager-GUI"
+      chmod -R a+rX "$appdir"
+
+  - name: Pack AppImage
+    shell: bash
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: 1
+      ARCH: x86_64
+    run: |
+      "$RUNNER_TEMP/appimagetool" --no-appstream artifacts/AppDir artifacts/CS2WorkshopManager-GUI-linux-x64.AppImage
