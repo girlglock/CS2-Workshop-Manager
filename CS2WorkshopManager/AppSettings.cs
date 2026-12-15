@@ -23,6 +23,7 @@ public sealed class AppSettings
     private const string ThemeKey = "theme";
     private const string AccentKey = "accent";
     private const string RulesKey = "publish_rules";
+    private const string GamePathKey = "game_path";
 
     /// <summary>Where the settings are kept, under the user's application data folder: %AppData% on Windows, ~/.config on Linux.</summary>
     public static string FilePath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CS2WorkshopManager", FileName);
@@ -41,6 +42,9 @@ public sealed class AppSettings
 
     /// <summary>The accent colour set over the theme's own, as #RRGGBB, or null for the theme's.</summary>
     public string? Accent { get; set; }
+
+    /// <summary>The game folder to use</summary>
+    public string? GamePath { get; set; }
 
     /// <summary>The packing rules that apply to every addon, checked before the addon's own rules and gameinfo's.</summary>
     public AddonRules GlobalRules { get; } = new();
@@ -76,6 +80,11 @@ public sealed class AppSettings
             settings.Accent = hex;
         }
 
+        if (settings.data.TryGetValue(GamePathKey, out var gamePath) && (string)gamePath is { Length: > 0 } path)
+        {
+            settings.GamePath = path;
+        }
+
         if (settings.data.TryGetValue(RulesKey, out var rules))
         {
             settings.GlobalRules.Read(rules);
@@ -96,11 +105,16 @@ public sealed class AppSettings
             saved.Add(AccentKey, Accent);
         }
 
+        if (GamePath != null)
+        {
+            saved.Add(GamePathKey, GamePath);
+        }
+
         saved.Add(RulesKey, GlobalRules.Write());
 
         foreach (var child in data.Children)
         {
-            if (child.Key is not (VersionKey or ThemeKey or AccentKey or RulesKey))
+            if (child.Key is not (VersionKey or ThemeKey or AccentKey or GamePathKey or RulesKey))
             {
                 saved.Add(child.Key, child.Value);
             }

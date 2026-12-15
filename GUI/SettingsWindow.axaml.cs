@@ -34,6 +34,7 @@ public partial class SettingsWindow : Window
             // the choice is shown before its handler is wired to changes, so showing it does not save it
             ThemeBox.SelectedIndex = (int)settings.Theme;
             ShowAccent();
+            ShowGamePath();
 
             if (settings.SavedByNewerApp)
             {
@@ -89,6 +90,65 @@ public partial class SettingsWindow : Window
         settings.Accent = null;
         App.ApplyAccent(null);
         ShowAccent();
+        SaveSettings();
+    }
+
+    /// <summary>Shows the game folder thats in use</summary>
+    private void ShowGamePath()
+    {
+        GameReset.IsEnabled = settings.GamePath != null;
+
+        if (settings.GamePath != null)
+        {
+            GamePathText.Text = settings.GamePath;
+            return;
+        }
+
+        try
+        {
+            GamePathText.Text = $"Found through Steam: {WorkshopManager.FromSteamInstall().GamePath}";
+        }
+        catch (DirectoryNotFoundException)
+        {
+            GamePathText.Text = "Not found in the Steam libraries, pick it with Browse.";
+        }
+    }
+
+    private async void OnBrowseGame(object? sender, RoutedEventArgs e)
+    {
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Counter-Strike 2 Folder",
+            AllowMultiple = false,
+        });
+
+        if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { } picked)
+        {
+            return;
+        }
+
+        var gamePath = Path.TrimEndingDirectorySeparator(picked);
+
+        for (var depth = 0; depth < 2 && !WorkshopManager.IsGameFolder(gamePath) && Path.GetDirectoryName(gamePath) is { } parent; depth++)
+        {
+            gamePath = parent;
+        }
+
+        if (!WorkshopManager.IsGameFolder(gamePath))
+        {
+            Status.Text = $"\"{picked}\" is not a Counter-Strike 2 install, there is no game/csgo/gameinfo.gi in it.";
+            return;
+        }
+
+        settings.GamePath = gamePath;
+        ShowGamePath();
+        SaveSettings();
+    }
+
+    private void OnGameReset(object? sender, RoutedEventArgs e)
+    {
+        settings.GamePath = null;
+        ShowGamePath();
         SaveSettings();
     }
 

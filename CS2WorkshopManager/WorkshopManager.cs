@@ -349,6 +349,32 @@ public sealed class WorkshopManager
     }
 
     /// <summary>
+    /// The game folder
+    /// </summary>
+    public static WorkshopManager Open()
+    {
+        var gamePath = AppSettings.Load().GamePath;
+
+        if (gamePath == null)
+        {
+            return FromSteamInstall();
+        }
+
+        if (!IsGameFolder(gamePath))
+        {
+            throw new DirectoryNotFoundException($"The game folder set in the settings, \"{gamePath}\", is not a Counter-Strike 2 install.");
+        }
+
+        return new WorkshopManager(gamePath);
+    }
+
+    /// <summary>If this is a cs2 folder</summary>
+    public static bool IsGameFolder(string gamePath)
+    {
+        return File.Exists(Path.Combine(gamePath, "game", "csgo", "gameinfo.gi"));
+    }
+
+    /// <summary>
     /// Connects to the running Steam client as Counter-Strike 2.
     /// </summary>
     public static void InitializeSteam()

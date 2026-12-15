@@ -4,7 +4,7 @@
         x:Class="GUI.SettingsWindow"
         Title="Settings"
         Icon="avares://CS2WorkshopManager-GUI/assets/icon.ico"
-        Width="640" Height="480"
+        Width="640" Height="560"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppBrush}"
         local:WindowAccent.Color="{DynamicResource AccentColor}">
@@ -16,7 +16,7 @@
 
             <!-- the theme and the accent over it, applied and saved as they are picked -->
             <Border DockPanel.Dock="Top" Margin="0,0,0,12" Background="{DynamicResource ShadeBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="12">
-                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,12,Auto">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,12,Auto,12,Auto">
                     <TextBlock Text="Theme" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource ContrastBrush}" />
                     <ComboBox Grid.Column="1" Name="ThemeBox" Width="160" SelectionChanged="OnThemeChanged">
                         <ComboBoxItem Content="System" />
@@ -30,6 +30,14 @@
                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                         <ColorPicker Name="AccentPicker" Width="96" IsAlphaEnabled="False" IsAlphaVisible="False" ColorChanged="OnAccentChanged" />
                         <Button Name="AccentReset" Content="Reset" Click="OnAccentReset" ToolTip.Tip="Back to the theme's own accent" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="4" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock Text="Game folder" FontWeight="SemiBold" Foreground="{DynamicResource ContrastBrush}" />
+                        <SelectableTextBlock Name="GamePathText" TextWrapping="Wrap" Foreground="{DynamicResource ContrastSoftBrush}" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Button Content="Browse" Click="OnBrowseGame" ToolTip.Tip="Pick the Counter-Strike 2 folder, the one holding game and content" />
+                        <Button Name="GameReset" Content="Auto" Click="OnGameReset" ToolTip.Tip="Find Counter-Strike 2 in the Steam libraries" />
                     </StackPanel>
                 </Grid>
             </Border>

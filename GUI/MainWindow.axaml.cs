@@ -147,6 +147,9 @@ public partial class MainWindow : Window
     private async void OnSettings(object? sender, RoutedEventArgs e)
     {
         await new SettingsWindow().ShowDialog(this);
+
+        // the game folder maybe changed
+        manager = null;
     }
 
     private void OnViewToggle(object? sender, RoutedEventArgs e)
@@ -259,7 +262,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            return manager ??= WorkshopManager.FromSteamInstall();
+            return manager ??= WorkshopManager.Open();
         }
         catch (DirectoryNotFoundException exception)
         {

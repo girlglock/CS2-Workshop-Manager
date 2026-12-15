@@ -58,7 +58,7 @@ public static class Manager
     {
         if (game == null)
         {
-            return WorkshopManager.FromSteamInstall();
+            return WorkshopManager.Open();
         }
 
         if (!Directory.Exists(game))
